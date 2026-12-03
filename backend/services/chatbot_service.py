@@ -15,6 +15,54 @@ def _strip_accents(text: str) -> str:
     return "".join(ch for ch in nfkd if not unicodedata.combining(ch)).lower()
 
 
+def _extract_tank_volume_liters(msg: str) -> tuple[Optional[float], Optional[str]]:
+    lower = _strip_accents(msg)
+    # Match 3D dimensions like 55x45x40, 60*40*40, 80 x 40 x 45
+    dim3 = re.search(r"(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)", lower)
+    if dim3:
+        l = float(dim3.group(1).replace(",", "."))
+        w = float(dim3.group(2).replace(",", "."))
+        h = float(dim3.group(3).replace(",", "."))
+        # Heuristic: if values look like cm (>= 10), convert cm^3 -> liters
+        if l >= 10 and w >= 10 and h >= 10:
+            liters = round((l * w * h) / 1000.0, 1)
+            return liters, f"{int(l) if l.is_integer() else l}×{int(w) if w.is_integer() else w}×{int(h) if h.is_integer() else h} cm"
+
+    lit_match = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:lit|l\b)", lower)
+    if lit_match:
+        liters = float(lit_match.group(1).replace(",", "."))
+        if 5 <= liters <= 10000:
+            return liters, f"{int(liters) if liters.is_integer() else liters} lít"
+
+    return None, None
+
+
+def _estimate_stocking_count(fish: dict[str, Any], liters: float) -> tuple[int, int, int]:
+    """Estimate (min_count, max_count, liters_per_fish) using biological size & waste load."""
+    size_cm = int(fish.get("max_size_cm") or 6)
+    name_norm = _strip_accents(fish.get("name", ""))
+
+    if "ca vang" in name_norm or "oranda" in name_norm or "ranchu" in name_norm:
+        l_per_fish = 35
+    elif "koi" in name_norm or size_cm >= 30:
+        l_per_fish = 120
+    elif size_cm >= 15:
+        l_per_fish = 35
+    elif size_cm >= 10:
+        l_per_fish = 15
+    elif size_cm >= 6:
+        l_per_fish = 6
+    else:
+        l_per_fish = 3
+
+    net_liters = liters * 0.85  # Account for substrate, decor, and water line below rim
+    max_cnt = max(1, int(net_liters // l_per_fish))
+    min_cnt = max(1, int((net_liters * 0.75) // l_per_fish))
+    if "ca vang" in name_norm and liters >= 80 and max_cnt == 2:
+        max_cnt = 3
+    return min_cnt, max_cnt, l_per_fish
+
+
 def _extract_water_params(msg: str) -> tuple[Optional[float], Optional[float], Optional[int]]:
     lower = _strip_accents(msg)
     ph_val: Optional[float] = None
@@ -160,8 +208,12 @@ def generate_chat_reply(db: DatabaseWrapper, message: str) -> dict[str, Any]:
 
     norm = _strip_accents(msg)
     ph_val, temp_val, max_size = _extract_water_params(msg)
+    tank_liters, tank_dim_label = _extract_tank_volume_liters(msg)
     mentioned_fish = _find_mentioned_fish(db, msg)
 
+    wants_stocking = tank_liters is not None and any(
+        kw in norm for kw in ("bao nhieu", "may con", "duoc may", "so luong", "nuoi duoc", "the tich", "kich thuoc")
+    )
     wants_compat = any(
         kw in norm
         for kw in ("nuoi chung", "tuong thich", "xung khac", "ghep be", "song chung", "can nhau", "hop khong", "duoc khong", "voi ")
@@ -175,8 +227,41 @@ def generate_chat_reply(db: DatabaseWrapper, message: str) -> dict[str, Any]:
     compat_summary: Optional[dict[str, Any]] = None
     reply_lines: list[str] = []
 
+    # Case 0: Tank volume & stocking capacity calculation (e.g. "bể 55x45x40 nuôi được bao nhiêu con cá vàng")
+    if wants_stocking and tank_liters is not None:
+        net_liters = round(tank_liters * 0.85, 1)
+        reply_lines.append(
+            f"📏 **Tính toán bể ({tank_dim_label})**: Thể tích toàn phần là **{tank_liters} lít** (lượng nước thực tế khoảng **{net_liters} lít** sau khi trừ nền và khoảng trống mặt bể)."
+        )
+        if mentioned_fish:
+            fish = mentioned_fish[0]
+            min_cnt, max_cnt, l_per = _estimate_stocking_count(fish, tank_liters)
+            if net_liters < l_per:
+                reply_lines.append(
+                    f"⚠️ **{fish['name']}** cần tối thiểu ~{l_per} lít/con (kích thước trưởng thành {fish['max_size_cm']}cm), nên bể này hơi chật để nuôi lâu dài."
+                )
+            else:
+                cnt_text = f"{min_cnt}–{max_cnt} con" if min_cnt != max_cnt else f"{max_cnt} con"
+                reply_lines.append(
+                    f"🐠 Với **{fish['name']}** (kích thước tối đa {fish['max_size_cm']}cm, tiêu chuẩn ~{l_per} lít/con), bể của bạn nuôi đẹp và ổn định nhất khoảng **{cnt_text}**."
+                )
+            reply_lines.append(
+                f"💧 Lưu ý môi trường cho {fish['name']}: pH {fish['min_ph']}–{fish['max_ph']}, nhiệt độ {fish['min_temp']}–{fish['max_temp']}°C."
+            )
+            suggested_products = [fish]
+            rep = check_compatibility(db, [int(fish["id"])])
+            if rep["recommended_accessories"]:
+                acc = rep["recommended_accessories"][0]
+                reply_lines.append(f"🛠️ Khuyến nghị lọc/phụ kiện: {acc['name']} ({acc['recommend_reason']})")
+                suggested_products.append(acc)
+        else:
+            reply_lines.append(
+                f"• Với cá nhỏ 3–5cm (Neon, Bảy Màu, Tam Giác): nuôi được khoảng **{max(5, int(net_liters // 3.5))}–{max(8, int(net_liters // 2.5))} con**.\n"
+                f"• Với cá trung bình 10–15cm (Ông Tiên, Cá Vàng nhỏ): nuôi được khoảng **{max(1, int(net_liters // 35))}–{max(2, int(net_liters // 28))} con**."
+            )
+
     # Case 1: Compatibility check between 2+ mentioned fish (or 1 fish + tank params)
-    if len(mentioned_fish) >= 2 or (len(mentioned_fish) == 1 and (ph_val is not None or temp_val is not None) and wants_compat):
+    elif len(mentioned_fish) >= 2 or (len(mentioned_fish) == 1 and (ph_val is not None or temp_val is not None) and wants_compat):
         fish_ids = [int(f["id"]) for f in mentioned_fish[:4]]
         rep = check_compatibility(db, fish_ids, tank_ph=ph_val, tank_temp=temp_val)
         compat_summary = {

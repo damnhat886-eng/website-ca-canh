@@ -208,6 +208,12 @@ class AquaBioShopApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertGreater(len(acc_res["products"]), 0)
 
+        # 5. Tank dimension stocking estimate (55x45x40 -> 99L)
+        status, tank_res = self._call("POST", "/api/chat", {"message": "bể t có kích thước 55x45x40 thì nuôi được bao nhiêu con cá vàng"})
+        self.assertEqual(status, 200)
+        self.assertIn("99.0 lít", tank_res["reply"])
+        self.assertIn("2–3 con", tank_res["reply"])
+
 
 if __name__ == "__main__":
     unittest.main()

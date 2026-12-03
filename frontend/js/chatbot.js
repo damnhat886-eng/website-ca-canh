@@ -167,10 +167,20 @@ export function initChatbot(state, showToast) {
     scrollToBottom();
 
     try {
-      const res = await apiRequest("/api/chat", {
-        method: "POST",
-        body: { message: text },
-      });
+      let res;
+      try {
+        res = await apiRequest("/api/chat", {
+          method: "POST",
+          body: { message: text },
+        });
+      } catch (firstErr) {
+        // Retry once after 1.5s in case Render free instance is waking up or finishing redeploy
+        await new Promise((r) => setTimeout(r, 1500));
+        res = await apiRequest("/api/chat", {
+          method: "POST",
+          body: { message: text },
+        });
+      }
       messages.push({
         sender: "bot",
         text: res.reply,
@@ -182,9 +192,9 @@ export function initChatbot(state, showToast) {
       showToast(err.message, "error");
       messages.push({
         sender: "bot",
-        text: "Xin lỗi, hiện tại không kết nối được máy chủ tư vấn. Bạn thử lại nhé!",
+        text: `Không kết nối được máy chủ tư vấn (${err.message}). Nếu Render vừa ngủ hoặc đang deploy lại, bạn đợi vài giây rồi bấm Gửi lại nhé!`,
         products: [],
-        suggestions: [],
+        suggestions: [text],
       });
     } finally {
       isLoading = false;
