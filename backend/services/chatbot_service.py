@@ -57,9 +57,9 @@ def _estimate_stocking_count(fish: dict[str, Any], liters: float) -> tuple[int, 
 
     net_liters = liters * 0.85  # Account for substrate, decor, and water line below rim
     max_cnt = max(1, int(net_liters // l_per_fish))
-    min_cnt = max(1, int((net_liters * 0.75) // l_per_fish))
     if "ca vang" in name_norm and liters >= 80 and max_cnt == 2:
         max_cnt = 3
+    min_cnt = max(1, max_cnt - 1) if max_cnt >= 2 else 1
     return min_cnt, max_cnt, l_per_fish
 
 
