@@ -151,7 +151,9 @@ def handle_request(
         if m and method == "POST":
             return _json_response(201, catalog_controller.add_review(headers, int(m.group(1)), body))
 
-        # UC03 & UC04: Compatibility Engine & Biological Profiles
+        # UC03 & UC04: Compatibility Engine, Chatbot Advisor & Biological Profiles
+        if method == "POST" and path == "/api/chat":
+            return _json_response(200, compatibility_controller.chat(body))
         if method == "POST" and path == "/api/compatibility/check":
             return _json_response(200, compatibility_controller.check(body))
         if method == "GET" and path == "/api/compatibility/rules":

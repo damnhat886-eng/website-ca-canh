@@ -131,7 +131,7 @@ def evaluate_pair(
             elif status == "COMPATIBLE":
                 status = _worst_status(status, "WARNING")
                 reasons.append("Có sự chênh lệch tập tính (Bán hung dữ vs Hiền lành), nên trồng thêm cây thủy sinh che chắn.")
-        elif ratio >= 3.5 and status == "COMPATIBLE":
+        elif ratio >= 3.5 and status == "COMPATIBLE" and not explicit_rule:
             status = _worst_status(status, "WARNING")
             reasons.append(f"Chênh lệch kích thước tối đa lớn ({sa}cm vs {sb}cm), cần quan sát khi cho ăn.")
 

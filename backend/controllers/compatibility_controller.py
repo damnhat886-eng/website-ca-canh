@@ -3,9 +3,16 @@ from typing import Any
 from backend.controllers.catalog_controller import _validate_bio
 from backend.db import get_db
 from backend.middleware.auth import HttpError, require_admin
+from backend.services.chatbot_service import generate_chat_reply
 from backend.services.compatibility_engine import check_compatibility
 
 VALID_RULE_STATUSES = ("COMPATIBLE", "WARNING", "INCOMPATIBLE")
+
+
+def chat(body: dict[str, Any]) -> dict[str, Any]:
+    message = body.get("message") or ""
+    with get_db() as db:
+        return generate_chat_reply(db, message)
 
 
 def check(body: dict[str, Any]) -> dict[str, Any]:

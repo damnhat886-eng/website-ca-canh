@@ -1,4 +1,5 @@
 import { apiRequest, escHtml, getToken, setToken } from "./api.js";
+import { initChatbot } from "./chatbot.js";
 import { renderHome } from "./views/home.js";
 import { renderCatalog } from "./views/catalog.js";
 import { renderProductDetail } from "./views/productDetail.js";
@@ -213,6 +214,7 @@ async function bootstrap() {
     }
   }
   renderFooter();
+  initChatbot(state, showToast);
   window.addEventListener("hashchange", route);
   await route();
 }

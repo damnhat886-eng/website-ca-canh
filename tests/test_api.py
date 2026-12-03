@@ -182,6 +182,32 @@ class AquaBioShopApiTests(unittest.TestCase):
         self.assertIn(b"AquaBioShop", data)
         self.assertIn("text/html", hdrs["Content-Type"])
 
+        status_js, _, data_js = backend_app.handle_request("GET", "/js/chatbot.js", {}, b"")
+        self.assertEqual(status_js, 200)
+        self.assertIn(b"initChatbot", data_js)
+
+    def test_08_chatbot_advisor_queries(self) -> None:
+        # 1. Water parameter recommendation
+        status, water_res = self._call("POST", "/api/chat", {"message": "Bể pH 6.8, nhiệt độ 25°C nuôi cá gì hiền lành?"})
+        self.assertEqual(status, 200)
+        self.assertGreater(len(water_res["products"]), 0)
+
+        # 2. Pairwise conflict query (Betta vs Guppy)
+        status, conflict_res = self._call("POST", "/api/chat", {"message": "Cá Betta nuôi chung với Bảy Màu được không?"})
+        self.assertEqual(status, 200)
+        self.assertIsNotNone(conflict_res["compatibility"])
+        self.assertEqual(conflict_res["compatibility"]["overall_status"], "INCOMPATIBLE")
+
+        # 3. Pairwise compatible query (Discus vs Rummy Nose)
+        status, ok_res = self._call("POST", "/api/chat", {"message": "Cá Dĩa nuôi chung với Sóc Đầu Đỏ hợp không?"})
+        self.assertEqual(status, 200)
+        self.assertEqual(ok_res["compatibility"]["overall_status"], "COMPATIBLE")
+
+        # 4. Accessory suggestion
+        status, acc_res = self._call("POST", "/api/chat", {"message": "Gợi ý phụ kiện lọc và khử clo cho bể mới"})
+        self.assertEqual(status, 200)
+        self.assertGreater(len(acc_res["products"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
