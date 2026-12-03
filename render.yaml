@@ -2,8 +2,9 @@ services:
   - type: web
     name: aquabio-shop
     runtime: python
+    plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn backend.app:application --bind 0.0.0.0:$PORT --workers 2
+    startCommand: gunicorn backend.app:application --bind 0.0.0.0:$PORT --workers 1 --threads 4
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.6
@@ -11,11 +12,3 @@ services:
         generateValue: true
       - key: AUTO_SEED
         value: "true"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: aquabio-db
-          property: connectionString
-
-databases:
-  - name: aquabio-db
-    plan: free
