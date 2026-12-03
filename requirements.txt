@@ -1,0 +1,3 @@
+# Pure Python stdlib runs locally; these packages enable PostgreSQL & Gunicorn on Render/Railway
+psycopg[binary]>=3.2.0
+gunicorn>=23.0.0

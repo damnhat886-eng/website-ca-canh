@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: aquabio-shop
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn backend.app:application --bind 0.0.0.0:$PORT --workers 2
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUTO_SEED
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aquabio-db
+          property: connectionString
+
+databases:
+  - name: aquabio-db
+    plan: free

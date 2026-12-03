@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071e3d"/>
+      <stop offset="100%" stop-color="#113f67"/>
+    </linearGradient>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="220" rx="16" fill="url(#bg)"/>
+  <g transform="translate(180,108)">
+    <ellipse cx="0" cy="0" rx="68" ry="34" fill="url(#g1)"/>
+    <path d="M56,0 L102,-32 L88,0 L102,32 Z" fill="#14b8a6"/>
+    <circle cx="-42" cy="-7" r="6" fill="#ffffff"/>
+    <circle cx="-43" cy="-7" r="3" fill="#0b132b"/>
+  </g>
+  <text x="180" y="202" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#e0f2fe">AquaBioShop</text>
+</svg>

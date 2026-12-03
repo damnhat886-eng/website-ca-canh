@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071e3d"/>
+      <stop offset="100%" stop-color="#113f67"/>
+    </linearGradient>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0077b6"/>
+      <stop offset="100%" stop-color="#48cae4"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="220" rx="16" fill="url(#bg)"/>
+  <circle cx="52" cy="40" r="60" fill="#0077b6" opacity="0.12"/>
+  <circle cx="315" cy="185" r="70" fill="#48cae4" opacity="0.12"/>
+  <path d="M0,185 Q90,170 180,185 T360,185 L360,220 L0,220 Z" fill="#0b2545" opacity="0.7"/>
+  
+  <g transform="translate(180,108)">
+    <ellipse cx="0" cy="0" rx="68" ry="34" fill="url(#g1)" opacity="0.96"/>
+    <path d="M56,0 L102,-32 L88,0 L102,32 Z" fill="#48cae4" opacity="0.92"/>
+    <path d="M-12,-31 Q12,-58 34,-26 Z" fill="#48cae4" opacity="0.85"/>
+    <path d="M-8,30 Q14,50 28,27 Z" fill="#48cae4" opacity="0.8"/>
+    <path d="M-24,-6 Q-12,0 -24,6" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.7"/>
+    <circle cx="-42" cy="-7" r="6" fill="#ffffff"/>
+    <circle cx="-43" cy="-7" r="3" fill="#0b132b"/>
+    <circle cx="95" cy="-42" r="5" fill="#ffffff" opacity="0.45"/>
+    <circle cx="108" cy="-58" r="3.5" fill="#ffffff" opacity="0.35"/>
+    <circle cx="88" cy="-64" r="2.5" fill="#ffffff" opacity="0.3"/>
+  </g>
+  <text x="180" y="202" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#e0f2fe">Cá Dĩa Blue Diamond</text>
+</svg>
